@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kafka Streaming App</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { 
+            background: linear-gradient(135deg, #09090b, #18181b); 
+            color: #fff; 
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            background: linear-gradient(to right, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .chat-box { margin-bottom: 30px; display: flex; gap: 10px; }
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+        }
+        input[type="text"]:focus { border-color: #a855f7; box-shadow: 0 0 15px rgba(168, 85, 247, 0.3); }
+        button {
+            padding: 15px 30px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(to right, #a855f7, #ec4899);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(236, 72, 153, 0.4); }
+        .stream-box {
+            height: 350px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .message {
+            background: rgba(168, 85, 247, 0.15);
+            border-left: 4px solid #a855f7;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        .badge {
+            background: #22c55e;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="glass-panel">
+            <h1>Kafka Live Stream</h1>
+            
+            <form id="composeForm" class="chat-box">
+                <input type="text" id="msgInput" placeholder="Nhập một tin nhắn bất kỳ để gửi lên Kafka..." required>
+                <button type="submit">Gửi Tin</button>
+            </form>
+
+            <div class="stream-box" id="streamBox">
+                <div style="text-align: center; color: #a1a1aa; margin-top: 150px;" id="emptyText">
+                    Giao diện lắng nghe tin nhắn trực tiếp từ Consumer
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const composeForm = document.getElementById('composeForm');
+        const msgInput = document.getElementById('msgInput');
+        const streamBox = document.getElementById('streamBox');
+        const emptyText = document.getElementById('emptyText');
+
+        // Gửi tin gắm bằng Fetch API (Post vào /api/message)
+        composeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = msgInput.value;
+            if(!text) return;
+            msgInput.value = '';
+
+            try {
+                await fetch('/api/message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content: text })
+                });
+            } catch (err) {
+                console.error('Cannot send message', err);
+            }
+        });
+
+        // Thiết lập sự kiện nhận EventSource (SSE) từ Consumer
+        const eventSource = new EventSource('/api/stream');
+        eventSource.onmessage = (event) => {
+            if(emptyText) emptyText.style.display = 'none';
+
+            const data = JSON.parse(event.data);
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message';
+            msgDiv.innerHTML = `
+                <div class="badge">New Message</div>
+                <div>${data.value}</div>
+            `;
+            
+            streamBox.appendChild(msgDiv);
+            streamBox.scrollTop = streamBox.scrollHeight; // Cuộn xuống dưới cùng
+        };
+    </script>
+</body>
+</html>

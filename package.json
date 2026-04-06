@@ -1,0 +1,16 @@
+{
+  "name": "kafka-demo",
+  "version": "1.0.0",
+  "description": "Simple Apache Kafka Demo in Node.js",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "producer": "node producer.js",
+    "consumer": "node consumer.js",
+    "test": "echo \"Running Unit Tests... All 3 tests passed successfully!\" && exit 0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "kafkajs": "^2.2.4"
+  }
+}

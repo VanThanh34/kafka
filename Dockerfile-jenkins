@@ -1,0 +1,12 @@
+FROM jenkins/jenkins:lts
+
+# Chuyển qua user root để có quyền cái đặt phần mềm Linux
+USER root
+
+# Cài đặt Node.js phiên bản 18 ngay trong lòng Jenkins
+RUN apt-get update && apt-get install -y curl docker.io \
+  && curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+  && apt-get install -y nodejs
+
+# Trả lại quyền hoạt động cho user jenkins nguyên bản
+USER jenkins
